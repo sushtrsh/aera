@@ -4,7 +4,7 @@
 
 $(call inherit-product, device/infinix/X6885/device.mk)
 
-$(call inherit-product, vendor/aera/config/common.mk)
+$(call inherit-product, vendor/twrp/config/common.mk)
 
 # Product Specifics
 PRODUCT_NAME := twrp_X6885

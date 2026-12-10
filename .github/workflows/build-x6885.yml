@@ -115,16 +115,6 @@ jobs:
           echo "==> commit build/make:"
           git -C build/make log -1 --oneline
 
-      - name: Workaround for missing repo projects
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$AERA_WORKSPACE"
-          ~/bin/repo sync external/gflags || true
-          ~/bin/repo sync external/guava || true
-          ~/bin/repo sync hardware/google/interfaces || true
-          ~/bin/repo sync hardware/google/pixel || true
-
       - name: Clone device tree
         shell: bash
         env:

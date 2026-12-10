@@ -188,11 +188,13 @@ jobs:
           PRODUCT_NAME: '${{ inputs.PRODUCT_NAME }}'
           BUILD_TARGET: '${{ inputs.BUILD_TARGET }}'
         run: |
-          set -euo pipefail
+          set -eo pipefail
           cd "$AERA_WORKSPACE"
           export AERA_BUILD_DEVICE="$DEVICE_NAME"
           export ALLOW_MISSING_DEPENDENCIES=true
+          set +u
           source build/envsetup.sh
+          set -u
           source "./$DEVICE_PATH/vendorsetup.sh"
           lunch "$PRODUCT_NAME-bp2a-eng" || lunch "$PRODUCT_NAME"
           mka adbd "${BUILD_TARGET}image" -j"$(nproc --all)"

@@ -58,13 +58,15 @@ jobs:
       - name: Check out device tree
         uses: actions/checkout@v4
 
+      - name: Cleanup runner
+        uses: rokibhasansagar/slimhub_actions@main
+
       - name: Initialize workspace
         id: pwd
         shell: bash
         run: |
           set -euo pipefail
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo rm -rf /home/runner/.cache/* /home/runner/.npm /home/runner/.rustup /home/runner/.cargo/registry
           sudo docker system prune -af || true
           df -h /
           mkdir -p "$AERA_WORKSPACE"
@@ -112,6 +114,16 @@ jobs:
           git -C bootable/recovery log -1 --oneline
           echo "==> commit build/make:"
           git -C build/make log -1 --oneline
+
+      - name: Workaround for missing repo projects
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$AERA_WORKSPACE"
+          ~/bin/repo sync external/gflags || true
+          ~/bin/repo sync external/guava || true
+          ~/bin/repo sync hardware/google/interfaces || true
+          ~/bin/repo sync hardware/google/pixel || true
 
       - name: Clone device tree
         shell: bash

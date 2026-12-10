@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           cd "$AERA_WORKSPACE"
           TREE_URL="${TREE_URL:-$SELF_TREE}"
-          git clone "$TREE_URL" -b "$TREE_BRANCH" "./$TREE_PATH"
+          git clone --depth=1 --single-branch --no-tags "$TREE_URL" -b "$TREE_BRANCH" "./$TREE_PATH"
           echo "==> commit device tree:"
           git -C "./$TREE_PATH" log -1 --oneline
           echo "==> patches/ di device tree:"

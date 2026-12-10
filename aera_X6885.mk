@@ -6,6 +6,8 @@ $(call inherit-product, device/infinix/X6885/device.mk)
 
 $(call inherit-product, vendor/twrp/config/common.mk)
 
+PLATFORM_VERSION := $(strip $(PLATFORM_VERSION))
+
 # Product Specifics
 PRODUCT_NAME := twrp_X6885
 PRODUCT_DEVICE := X6885

@@ -1,0 +1,119 @@
+--- a/aeraui/core/gpu_renderer.cpp
++++ b/aeraui/core/gpu_renderer.cpp
+@@ -13,6 +13,12 @@
+ 
+ #include <cstring>
+ 
++#include <sys/system_properties.h>
++
++#include <algorithm>
++#include <string>
++#include <vector>
++
+ #include "drivers/opengles/glad/include/glad/egl.h"
+ #include "drivers/opengles/glad/include/glad/gles2.h"
+ #include "drivers/opengles/lv_opengles_driver.h"
+@@ -23,8 +29,44 @@
+ namespace {
+ 
+ constexpr char kLogTag[] = "AeraGpu";
+-constexpr char kEglDriver[] = "/vendor/lib64/egl/libEGL_adreno.so";
+-constexpr char kGlesDriver[] = "/vendor/lib64/egl/libGLESv2_adreno.so";
++
++// One vendor library can carry both EGL and GLES entry points (Mali, MEOW), so
++// the driver is resolved at runtime from the property instead of being fixed.
++std::vector<std::string> DriverCandidates(bool gles) {
++  char hardware[PROP_VALUE_MAX] = {};
++  __system_property_get("ro.hardware.egl", hardware);
++  const std::string hw(hardware);
++  const std::string dedicated = gles ? "libGLESv2_" : "libEGL_";
++  std::vector<std::string> candidates;
++  auto add = [&candidates](const std::string& path) {
++    if (std::find(candidates.begin(), candidates.end(), path) == candidates.end())
++      candidates.push_back(path);
++  };
++  if (!hw.empty()) {
++    add("/vendor/lib64/egl/libGLES_" + hw + ".so");
++    add("/vendor/lib64/libGLES_" + hw + ".so");
++    add("/vendor/lib64/egl/" + dedicated + hw + ".so");
++    add("/vendor/lib64/" + dedicated + hw + ".so");
++  }
++  add("/vendor/lib64/egl/libGLES_mali.so");
++  add("/vendor/lib64/egl/libGLES_meow.so");
++  add("/vendor/lib64/egl/" + dedicated + "adreno.so");
++  add("/vendor/lib64/" + dedicated + "adreno.so");
++  add(gles ? "/vendor/lib64/egl/libGLESv2.so" : "/vendor/lib64/egl/libEGL.so");
++  add(gles ? "libGLESv2.so" : "libEGL.so");
++  return candidates;
++}
++
++void* LoadGraphicsDriver(bool gles, std::string* loaded_path) {
++  for (const std::string& candidate : DriverCandidates(gles)) {
++    void* library = dlopen(candidate.c_str(), RTLD_NOW | RTLD_GLOBAL);
++    if (library == nullptr) continue;
++    if (loaded_path != nullptr) *loaded_path = candidate;
++    return library;
++  }
++  return nullptr;
++}
++
+ constexpr char kNativeWindowLibrary[] = "/vendor/lib64/libnativewindow.so";
+ constexpr uint32_t Fourcc(char a, char b, char c, char d) {
+   return static_cast<uint32_t>(a) | (static_cast<uint32_t>(b) << 8) |
+@@ -115,16 +157,27 @@
+   width_ = width;
+   height_ = height;
+ 
+-  egl_library_ = dlopen(kEglDriver, RTLD_NOW | RTLD_GLOBAL);
++  std::string egl_path;
++  std::string gles_path;
++  egl_library_ = LoadGraphicsDriver(false, &egl_path);
+   if (egl_library_ == nullptr) {
+     __android_log_print(ANDROID_LOG_WARN, kLogTag,
+-                        "Adreno EGL unavailable: %s", dlerror());
++                        "vendor EGL driver unavailable: %s", dlerror());
+     return false;
+   }
+-  gles_library_ = dlopen(kGlesDriver, RTLD_NOW | RTLD_GLOBAL);
++  gles_library_ = LoadGraphicsDriver(true, &gles_path);
+   if (gles_library_ == nullptr) {
+     __android_log_print(ANDROID_LOG_WARN, kLogTag,
+-                        "Adreno GLES unavailable: %s", dlerror());
++                        "vendor GLES driver unavailable: %s", dlerror());
++    Shutdown();
++    return false;
++  }
++  if (egl_path != gles_path &&
++      (dlsym(egl_library_, "eglGetDisplay") == nullptr ||
++       dlsym(gles_library_, "glGetString") == nullptr)) {
++    __android_log_print(ANDROID_LOG_WARN, kLogTag,
++                        "incompatible EGL/GLES vendor driver pair: %s / %s",
++                        egl_path.c_str(), gles_path.c_str());
+     Shutdown();
+     return false;
+   }
+@@ -352,9 +405,11 @@
+   ready_ = true;
+   __android_log_print(
+       ANDROID_LOG_INFO, kLogTag,
+-      "zero-copy native-buffer GPU ready: EGL %d.%d, %s, %s, %dx%d double scanout",
++      "zero-copy native-buffer GPU ready: EGL %d.%d, %s, %s, %dx%d double "
++      "scanout (%s / %s)",
+       major, minor, reinterpret_cast<const char*>(glGetString(GL_VENDOR)),
+-      reinterpret_cast<const char*>(glGetString(GL_RENDERER)), width_, height_);
++      reinterpret_cast<const char*>(glGetString(GL_RENDERER)), width_, height_,
++      egl_path.c_str(), gles_path.c_str());
+   return true;
+ }
+ 
+--- a/aeraui/core/engine.cpp
++++ b/aeraui/core/engine.cpp
+@@ -388,7 +388,7 @@
+         "rendering (%.2f MiB); "
+         "%u Hz scheduler",
+         width_, height_, physical_width_, physical_height_,
+-        gpu_accelerated_ ? "zero-copy Adreno/LVGL"
++        gpu_accelerated_ ? "zero-copy EGL/LVGL"
+                          : (direct_scanout_ ? "software DRM scanout"
+                                             : "minui fallback"),
+         static_cast<double>(buffer_size_) / (1024.0 * 1024.0),

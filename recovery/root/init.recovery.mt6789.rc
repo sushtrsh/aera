@@ -1,0 +1,185 @@
+import /init.tee.rc
+
+on early-init
+    setprop ro.twrp.keep_vendor_mounted 1
+
+on init
+    restorecon /kmsg
+    restorecon_recursive /sys/devices/platform/soc/soc:mtk-leds
+    restorecon_recursive /sys/devices/platform/soc/soc:regulator-vibrator/leds/vibrator
+    restorecon /sys/devices/platform/soc/mt_usb/saving
+    symlink /tmp/fstab /etc/fstab
+    mkdir /tmp/recovery 0770 wifi wifi
+    mkdir /tmp/recovery/sockets 0770 wifi wifi
+    write /proc/sys/net/ipv4/ping_group_range "0 2147483647"
+    mkdir /dev/mapper 0755 root root
+    symlink /dev/device-mapper /dev/mapper/control
+    insmod /lib/modules/touch/adaptive-ts.ko
+    insmod /lib/modules/touch/focaltech_ft3683g.ko
+    insmod /lib/modules/touch/chipsemi_chsc5xxx_old.ko
+    insmod /lib/modules/touch/tui-common.ko
+    insmod /lib/modules/touch/gt9896s.ko
+    insmod /lib/modules/touch/gt9886.ko
+    # base subsystem
+    insmod /lib/modules/wifi/rfkill.ko
+    insmod /lib/modules/wifi/cfg80211.ko
+    insmod /lib/modules/wifi/btif_drv.ko
+    insmod /lib/modules/wifi/mtk_low_battery_throttling.ko
+    insmod /lib/modules/wifi/connadp.ko
+    insmod /lib/modules/wifi/connfem.ko
+    # MTK CCCI Modem Dependencies
+    insmod /lib/modules/wifi/rps_perf.ko
+    insmod /lib/modules/wifi/ccmni.ko
+    insmod /lib/modules/wifi/ccci_util_lib.ko
+    insmod /lib/modules/wifi/ccci_auxadc.ko
+    insmod /lib/modules/wifi/mtk_dynamic_loading_throttling.ko
+    insmod /lib/modules/wifi/mtk_mdpm.ko
+    insmod /lib/modules/wifi/mtk_pbm.ko
+    insmod /lib/modules/wifi/ccci_md_all.ko
+    # MTK WMT Core
+    insmod /lib/modules/wifi/wmt_drv.ko
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64
+	setprop sys.usb.configfs 1
+	setprop sys.usb.controller "musb-hdrc"
+	setprop crypto.ready 1
+
+	start vendor.boot-default
+	
+on fs
+    wait /dev/block/platform/soc/11270000.ufshci
+    symlink /dev/block/platform/soc/11270000.ufshci /dev/block/bootdevice
+	install_keyring
+    wait /dev/block/by-name/persist 5
+    mkdir /mnt/vendor 0755 root root
+    mkdir /mnt/vendor/persist 0771 system system
+
+on property:fstab.additional=1
+    chown system system /dev/mobicore
+    chown system system /dev/mobicore-user
+    chmod 0660 /dev/mobicore
+    chmod 0660 /dev/mobicore-user
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist nosuid nodev noatime noauto_da_alloc,commit=1,nodelalloc
+    mkdir /mnt/vendor/nvdata 0771 system system
+    mkdir /mnt/vendor/nvcfg 0771 system system
+    mount ext4 /dev/block/by-name/nvdata /mnt/vendor/nvdata nosuid nodev noatime
+    mount ext4 /dev/block/by-name/nvcfg /mnt/vendor/nvcfg nosuid nodev noatime
+    start mobicore
+    start wmt_loader
+    start wmt_launcher
+
+on property:vendor.connsys.driver.ready=yes
+    insmod /lib/modules/wifi/wmt_chrdev_wifi.ko
+    insmod /lib/modules/wifi/mddp.ko
+    insmod /lib/modules/wifi/wlan_drv_gen4m_6789.ko
+    setprop vendor.service.nvram_init Ready
+    setprop vendor.service.wifi_nvram Ready
+    start wlan_assistant
+    start wifi_poweron
+
+on property:ro.vendor.trustonic.ready=true
+    start vendor.gatekeeper-default
+    start vendor.keymint-trustonic
+
+on property:twrp.prep_format=1
+    stop mobicore
+    stop vendor.keymint-trustonic
+    stop vendor.gatekeeper-default
+    stop wpa_supplicant
+    stop wlan_assistant
+    stop wmt_launcher
+    stop wmt_loader
+    start prep_format
+
+service prep_format /system/bin/sh /system/etc/prep_format.sh
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    oneshot
+    disabled
+
+on property:servicemanager.ready=true
+    setprop sys.boot_completed 1
+
+# Gatekeeper
+service vendor.gatekeeper-default /vendor/bin/hw/android.hardware.gatekeeper-service.trustonic
+	class early_hal
+	disabled
+    interface android.hardware.gatekeeper@1.0::IGatekeeper default
+    user system
+    group system
+    seclabel u:r:hal_gatekeeper_default:s0
+
+# Keymint
+service vendor.keymint-trustonic /vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic --rkp_version=v1
+    class early_hal
+    disabled
+	interface android.hardware.keymaster@4.0::IKeymasterDevice default
+    interface android.hardware.keymaster@4.1::IKeymasterDevice default
+    user system
+	group system
+    seclabel u:r:hal_keymint_default:s0
+
+# MTK AIDL Boot HAL
+service vendor.boot-default /system/bin/hw/android.hardware.boot-service.mtk
+    class early_hal
+    user root
+    group root
+    interface aidl android.hardware.boot.IBootControl/default
+    seclabel u:r:hal_bootctl_default:s0
+
+service vendor.health-default /system/bin/hw/android.hardware.health-service.example_recovery
+    class hal
+    user root
+    group root
+    capabilities WAKE_ALARM BLOCK_SUSPEND
+    file /dev/kmsg w
+    seclabel u:r:hal_health_default:s0
+    override
+
+service keystore2 /system/bin/keystore2 /tmp/misc/keystore
+    class early_hal
+	interface aidl android.system.keystore2.IKeystoreService/default
+    user root
+    group root keystore readproc log
+    writepid /dev/cpuset/foreground/tasks
+    seclabel u:r:keystore:s0
+	override
+
+# Wi-Fi Supplicant for TWRP GUI2
+service wpa_supplicant /system/bin/wpa_supplicant \
+    -Dnl80211 -iwlan0 -dd -O/tmp/recovery/sockets \
+    -c/system/etc/wifi/wpa_supplicant.conf
+    disabled
+    user root
+    group root wifi
+    seclabel u:r:recovery:s0
+
+# MTK Connectivity Daemons
+service wmt_loader /vendor/bin/wmt_loader
+    class early_hal
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    oneshot
+    disabled
+
+service wmt_launcher /vendor/bin/wmt_launcher -p /vendor/firmware/ -o 1
+    class early_hal
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    disabled
+
+service wifi_poweron /system/bin/sh -c "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do [ -d /sys/class/net/wlan0 ] && break; sleep 1; echo 1 > /dev/wmtWifi; done"
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    oneshot
+    disabled
+
+service wlan_assistant /vendor/bin/wlan_assistant
+    class early_hal
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    disabled

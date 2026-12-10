@@ -1,0 +1,16 @@
+# Copyright (C) 2022 The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+
+$(call inherit-product, device/infinix/X6885/device.mk)
+
+$(call inherit-product, vendor/aera/config/common.mk)
+
+# Product Specifics
+PRODUCT_NAME := twrp_X6885
+PRODUCT_DEVICE := X6885
+PRODUCT_BRAND := Infinix
+PRODUCT_MODEL := Infinix X6885
+PRODUCT_MANUFACTURER := INFINIX
+
+PRODUCT_GMS_CLIENTID_BASE := android-transsion

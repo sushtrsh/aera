@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.rc text eol=lf
+*.mk text eol=lf
+*.prop text eol=lf
+*.fstab text eol=lf
+*.flags text eol=lf
+*.xml text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.bin binary
+*.ko binary
+*.dtb binary
+*.so binary
+*.img binary

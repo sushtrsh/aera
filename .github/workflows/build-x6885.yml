@@ -28,9 +28,9 @@ on:
         required: true
         default: 'X6885'
       PRODUCT_NAME:
-        description: 'AERA lunch product name; AERA expects the twrp_ prefix'
+        description: 'AERA lunch product name'
         required: true
-        default: 'twrp_X6885'
+        default: 'aera_X6885'
       BUILD_TARGET:
         description: 'Recovery image target for vendor_boot devices'
         required: true

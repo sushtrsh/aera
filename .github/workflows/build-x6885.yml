@@ -30,7 +30,7 @@ on:
       PRODUCT_NAME:
         description: 'AERA lunch product name'
         required: true
-        default: 'aera_X6885'
+        default: 'twrp_X6885'
       BUILD_TARGET:
         description: 'Recovery image target for vendor_boot devices'
         required: true

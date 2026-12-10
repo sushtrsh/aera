@@ -1,2 +1,2 @@
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/aera_X6885.mk
+    twrp_X6885:$(LOCAL_DIR)/aera_X6885.mk

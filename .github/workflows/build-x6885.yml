@@ -108,8 +108,15 @@ jobs:
         run: |
           set -euo pipefail
           cd "$AERA_WORKSPACE"
+          git config --global http.version HTTP/1.1
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 120
           ~/bin/repo init --depth=1 -u "$MANIFEST_URL" -b "$MANIFEST_BRANCH"
-          ~/bin/repo sync -c -j"$(nproc --all)" --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune
+          for attempt in 1 2 3; do
+            ~/bin/repo sync -c -j"$(nproc --all)" --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune && break
+            [ "$attempt" -eq 3 ] && exit 1
+            sleep 30
+          done
           echo "==> commit bootable/recovery:"
           git -C bootable/recovery log -1 --oneline
           echo "==> commit build/make:"

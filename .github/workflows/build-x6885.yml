@@ -196,6 +196,7 @@ jobs:
           source build/envsetup.sh
           source "./$DEVICE_PATH/vendorsetup.sh"
           lunch "$PRODUCT_NAME-bp2a-eng" || lunch "$PRODUCT_NAME"
+          set -u
           mka adbd "${BUILD_TARGET}image" -j"$(nproc --all)"
 
       - name: Show ccache statistics

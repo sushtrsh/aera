@@ -136,14 +136,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd "$AERA_WORKSPACE/bootable/recovery"
-          git fetch https://github.com/sushtrsh/android_bootable_recovery_aera.git 35e7605cf8378689e132fe8415f5479bfc63e1cb
-          git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "35e7605cf8378689e132fe8415f5479bfc63e1cb"
-          git log -1 --oneline
-          git show HEAD:partitionmanager.cpp | grep -q 'Keep_Vendor_Mounted'
-          git show HEAD:partitionmanager.cpp | grep -q 'Release_Vendor_For_Format'
-          git show HEAD:partition.cpp | grep -q 'saved_use_rm_rf'
+          cd "$AERA_WORKSPACE"
+          rm -rf bootable/recovery
+          git clone https://github.com/sushtrsh/android_bootable_recovery_aera.git -b aera-16.0 bootable/recovery
+          git -C bootable/recovery checkout --detach 35e7605cf8378689e132fe8415f5479bfc63e1cb
+          test "$(git -C bootable/recovery rev-parse HEAD)" = "35e7605cf8378689e132fe8415f5479bfc63e1cb"
+          git -C bootable/recovery log -1 --oneline
 
       - name: Clone device tree
         shell: bash

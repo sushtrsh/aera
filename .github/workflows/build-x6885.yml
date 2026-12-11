@@ -122,6 +122,16 @@ jobs:
           echo "==> commit build/make:"
           git -C build/make log -1 --oneline
 
+      - name: Pin recovery fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$AERA_WORKSPACE/bootable/recovery"
+          git fetch https://github.com/sushtrsh/android_bootable_recovery_aera.git 35e7605cf8378689e132fe8415f5479bfc63e1cb
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "35e7605cf8378689e132fe8415f5479bfc63e1cb"
+          git log -1 --oneline
+
       - name: Clone device tree
         shell: bash
         env:

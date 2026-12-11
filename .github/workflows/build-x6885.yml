@@ -122,7 +122,17 @@ jobs:
           echo "==> commit build/make:"
           git -C build/make log -1 --oneline
 
-      - name: Pin recovery fork
+      - name: Pin build/make ZSTD support
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$AERA_WORKSPACE/build/make"
+          git fetch https://github.com/sushtrsh/android_build_make.git 0a7befed1913c1ea619ddea9e38401624532037c
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "0a7befed1913c1ea619ddea9e38401624532037c"
+          git log -1 --oneline
+
+      - name: Pin recovery fork with keep-vendor patches
         shell: bash
         run: |
           set -euo pipefail
@@ -131,6 +141,9 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "35e7605cf8378689e132fe8415f5479bfc63e1cb"
           git log -1 --oneline
+          git show HEAD:partitionmanager.cpp | grep -q 'Keep_Vendor_Mounted'
+          git show HEAD:partitionmanager.cpp | grep -q 'Release_Vendor_For_Format'
+          git show HEAD:partition.cpp | grep -q 'saved_use_rm_rf'
 
       - name: Clone device tree
         shell: bash
@@ -177,6 +190,26 @@ jobs:
           echo "Cache hit: ${{ steps.ccache.outputs.cache-hit }}"
           ccache -s
 
+      - name: Ensure keep-vendor patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$AERA_WORKSPACE/bootable/recovery"
+          for patch in \
+            02-twrp-keep-vendor-mounted.patch \
+            08-twrp-format-data-release-vendor.patch; do
+            PATCH="$GITHUB_WORKSPACE/patches/$patch"
+            test -f "$PATCH"
+            if git apply --reverse --check -p1 "$PATCH" 2>/dev/null; then
+              echo "$patch already applied"
+            else
+              git apply --check -p1 "$PATCH"
+              git apply -p1 "$PATCH"
+              echo "$patch applied"
+            fi
+          done
+          git diff --stat
+
       - name: Apply candidate GPU patch
         if: inputs.APPLY_GPU_PATCH == 'true'
         shell: bash
@@ -207,6 +240,7 @@ jobs:
           source "./$DEVICE_PATH/vendorsetup.sh"
           lunch "$PRODUCT_NAME-bp2a-eng" || lunch "$PRODUCT_NAME"
           set -u
+          m zstd -j"$(nproc --all)"
           mka adbd "${BUILD_TARGET}image" -j"$(nproc --all)"
 
       - name: Show ccache statistics
@@ -231,7 +265,7 @@ jobs:
         run: |
           cd "$AERA_WORKSPACE"
           P="out/target/product/$DEVICE_NAME"
-          ls -l "$P"/obj/PACKAGING/*/*.cpio.gz "$P"/vendor-bootconfig.img 2>/dev/null || true
+          ls -l "$P"/obj/PACKAGING/*/*.cpio.gz "$P"/obj/PACKAGING/*/*.cpio.zst "$P"/vendor-bootconfig.img 2>/dev/null || true
           du -sh "$P/vendor_ramdisk" "$P/recovery/root" 2>/dev/null || true
           du -ah "$P/recovery/root" 2>/dev/null | sort -rh | head -30 || true
 

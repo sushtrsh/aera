@@ -1,0 +1,87 @@
+diff --git a/core/Makefile b/core/Makefile
+index 738ce9096f..eb83db08e7 100644
+--- a/core/Makefile
++++ b/core/Makefile
+@@ -1098,6 +1098,10 @@ else ifeq ($(BOARD_RAMDISK_USE_LZMA),true)
+ COMPRESSION_COMMAND_DEPS := $(LZMA)
+ COMPRESSION_COMMAND := $(LZMA) -f -c
+ RAMDISK_EXT := .lz
++else ifeq ($(BOARD_RAMDISK_USE_ZSTD),true)
++COMPRESSION_COMMAND_DEPS := $(ZSTD)
++COMPRESSION_COMMAND := $(ZSTD) -q -c -T0 -19
++RAMDISK_EXT := .zst
+ else
+ COMPRESSION_COMMAND_DEPS := $(GZIP)
+ COMPRESSION_COMMAND := $(GZIP)
+@@ -6091,6 +6095,9 @@ endif
+ ifeq ($(BOARD_RAMDISK_USE_LZMA),true)
+ 	echo "lzma_ramdisks=true" >> $@
+ endif
++ifeq ($(BOARD_RAMDISK_USE_ZSTD),true)
++	echo "zstd_ramdisks=true" >> $@
++endif
+ ifneq ($(INSTALLED_VENDOR_BOOTIMAGE_TARGET),)
+ 	echo "vendor_boot=true" >> $@
+ 	echo "vendor_boot_size=$(BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE)" >> $@
+diff --git a/core/config.mk b/core/config.mk
+index 2ed25f10b8..d95600b546 100644
+--- a/core/config.mk
++++ b/core/config.mk
+@@ -716,6 +716,7 @@ NANOPB_SRCS := $(HOST_OUT_EXECUTABLES)/protoc-gen-nanopb
+ MKBOOTFS := $(HOST_OUT_EXECUTABLES)/mkbootfs$(HOST_EXECUTABLE_SUFFIX)
+ MINIGZIP := $(GZIP)
+ LZ4 := $(HOST_OUT_EXECUTABLES)/lz4$(HOST_EXECUTABLE_SUFFIX)
++ZSTD := $(HOST_OUT_EXECUTABLES)/zstd$(HOST_EXECUTABLE_SUFFIX)
+ LZMA := prebuilts/tools-lineage/linux-x86/bin/lzma
+ ifeq (,$(strip $(BOARD_CUSTOM_MKBOOTIMG)))
+ MKBOOTIMG := $(HOST_OUT_EXECUTABLES)/mkbootimg$(HOST_EXECUTABLE_SUFFIX)
+diff --git a/tools/releasetools/common.py b/tools/releasetools/common.py
+index ab386a5e6a..25caecb81a 100644
+--- a/tools/releasetools/common.py
++++ b/tools/releasetools/common.py
+@@ -833,6 +833,7 @@ class RamdiskFormat(object):
+   LZ4 = 1
+   GZ = 2
+   XZ = 3
++  ZSTD = 4
+ 
+ 
+ def GetRamdiskFormat(info_dict):
+@@ -840,6 +841,8 @@ def GetRamdiskFormat(info_dict):
+     ramdisk_format = RamdiskFormat.LZ4
+   elif info_dict.get('xz_ramdisks') == 'true':
+     ramdisk_format = RamdiskFormat.XZ
++  elif info_dict.get('zstd_ramdisks') == 'true':
++    ramdisk_format = RamdiskFormat.ZSTD
+   else:
+     ramdisk_format = RamdiskFormat.GZ
+   return ramdisk_format
+@@ -1718,8 +1721,11 @@ def _MakeRamdisk(sourcedir, fs_config_file=None,
+              stdout=ramdisk_img.file.fileno())
+   elif ramdisk_format == RamdiskFormat.GZ:
+     p2 = Run(["gzip"], stdin=p1.stdout, stdout=ramdisk_img.file.fileno())
++  elif ramdisk_format == RamdiskFormat.ZSTD:
++    p2 = Run(["zstd", "-q", "-c", "-T0", "-19"], stdin=p1.stdout,
++             stdout=ramdisk_img.file.fileno())
+   else:
+-    raise ValueError("Only support lz4, xz, or gzip ramdisk format.")
++    raise ValueError("Only support lz4, xz, gzip, or zstd ramdisk format.")
+ 
+   p2.wait()
+   p1.wait()
+@@ -4168,8 +4174,14 @@ def GetBootImageBuildProp(boot_img, ramdisk_format=RamdiskFormat.LZ4):
+           p2 = Run(['xz', '-d'], stdin=input_stream.fileno(),
+                    stdout=output_stream.fileno())
+           p2.wait()
++    elif ramdisk_format == RamdiskFormat.ZSTD:
++      with open(ramdisk, 'rb') as input_stream:
++        with open(uncompressed_ramdisk, 'wb') as output_stream:
++          p2 = Run(['zstd', '-d', '-q', '-c'], stdin=input_stream.fileno(),
++                   stdout=output_stream.fileno())
++          p2.wait()
+     else:
+-      logger.error('Only support lz4, xz, or gzip ramdisk format.')
++      logger.error('Only support lz4, xz, gzip, or zstd ramdisk format.')
+       return None
+ 
+     abs_uncompressed_ramdisk = os.path.abspath(uncompressed_ramdisk)

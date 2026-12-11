@@ -15,6 +15,7 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression.mk)
 
 ENABLE_VIRTUAL_AB := true
 AB_OTA_UPDATER := true
+PRODUCT_VIRTUAL_AB_OTA := true
 
 AB_OTA_PARTITIONS += \
     boot \

@@ -3,4 +3,5 @@
 if [ "${AERA_BUILD_DEVICE:-}" = "X6885" ]; then
     export AERA_VENDOR_BOOT_RECOVERY=1
     export AERA_VIRTUAL_AB_DEVICE=1
+    export AERA_MAINTAINER="sushtrsh"
 fi

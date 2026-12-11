@@ -190,16 +190,10 @@ jobs:
         run: |
           set -euo pipefail
           cd "$AERA_WORKSPACE/bootable/recovery"
-          for patch in \
-            02-twrp-keep-vendor-mounted.patch \
-            08-twrp-format-data-release-vendor.patch; do
+          for patch in 02-twrp-keep-vendor-mounted.patch; do
             PATCH="$GITHUB_WORKSPACE/patches/$patch"
             test -f "$PATCH"
-            if [ "$patch" = 08-twrp-format-data-release-vendor.patch ] && \
-              git grep -q 'Release_Vendor_For_Format' HEAD -- partitionmanager.cpp && \
-              git grep -q 'bool wiped = false;' HEAD -- partition.cpp; then
-              echo "$patch already included in recovery HEAD"
-            elif git apply --reverse --check -p1 "$PATCH" 2>/dev/null; then
+            if git apply --reverse --check -p1 "$PATCH" 2>/dev/null; then
               echo "$patch already applied"
             else
               git apply --check -p1 "$PATCH"

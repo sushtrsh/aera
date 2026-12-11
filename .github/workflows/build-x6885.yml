@@ -127,20 +127,17 @@ jobs:
         run: |
           set -euo pipefail
           cd "$AERA_WORKSPACE/build/make"
-          git fetch https://github.com/sushtrsh/android_build_make.git 0a7befed1913c1ea619ddea9e38401624532037c
+          git fetch https://github.com/sushtrsh/android_build_make.git HEAD
           git checkout --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "0a7befed1913c1ea619ddea9e38401624532037c"
           git log -1 --oneline
 
-      - name: Pin recovery fork with keep-vendor patches
+      - name: Use latest recovery fork head
         shell: bash
         run: |
           set -euo pipefail
           cd "$AERA_WORKSPACE"
           rm -rf bootable/recovery
           git clone https://github.com/sushtrsh/android_bootable_recovery_aera.git -b aera-16.0 bootable/recovery
-          git -C bootable/recovery checkout --detach 35e7605cf8378689e132fe8415f5479bfc63e1cb
-          test "$(git -C bootable/recovery rev-parse HEAD)" = "35e7605cf8378689e132fe8415f5479bfc63e1cb"
           git -C bootable/recovery log -1 --oneline
 
       - name: Clone device tree

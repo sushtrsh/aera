@@ -66,7 +66,8 @@ PRODUCT_PACKAGES += \
 
 # Security
 PRODUCT_PACKAGES += \
-    android.hardware.security.rkp-V3-ndk \
+    android.hardware.security.rkp-V1-ndk \
+    android.hardware.security.keymint-V4-ndk \
     android.hardware.security.secureclock-V1-ndk \
     android.hardware.security.sharedsecret-V1-ndk
 
@@ -101,6 +102,8 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/recovery/root/system/etc/wifi/wpa_supplicant.conf:system/etc/wifi/wpa_supplicant.conf
+
+$(call inherit-product, $(DEVICE_PATH)/common/mt6789-vendor16/trustonic_ramdisk.mk)
 
 MTK_VENDOR16_RAMDISK_MODULES_DIR := $(DEVICE_PATH)/prebuilt/modules
 MTK_VENDOR16_RAMDISK_FSTABS := $(DEVICE_PATH)/recovery/root/first_stage_ramdisk/fstab.mt6789

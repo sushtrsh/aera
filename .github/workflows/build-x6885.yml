@@ -131,15 +131,6 @@ jobs:
           git checkout --detach FETCH_HEAD
           git log -1 --oneline
 
-      - name: Use latest recovery fork head
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$AERA_WORKSPACE"
-          rm -rf bootable/recovery
-          git clone https://github.com/sushtrsh/android_bootable_recovery_aera.git -b aera-16.0 bootable/recovery
-          git -C bootable/recovery log -1 --oneline
-
       - name: Clone device tree
         shell: bash
         env:
@@ -184,24 +175,6 @@ jobs:
           ccache -z
           echo "Cache hit: ${{ steps.ccache.outputs.cache-hit }}"
           ccache -s
-
-      - name: Ensure keep-vendor patches
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$AERA_WORKSPACE/bootable/recovery"
-          for patch in 02-twrp-keep-vendor-mounted.patch; do
-            PATCH="$GITHUB_WORKSPACE/patches/$patch"
-            test -f "$PATCH"
-            if git apply --reverse --check -p1 "$PATCH" 2>/dev/null; then
-              echo "$patch already applied"
-            else
-              git apply --check -p1 "$PATCH"
-              git apply -p1 "$PATCH"
-              echo "$patch applied"
-            fi
-          done
-          git diff --stat
 
       - name: Apply candidate GPU patch
         if: inputs.APPLY_GPU_PATCH == 'true'

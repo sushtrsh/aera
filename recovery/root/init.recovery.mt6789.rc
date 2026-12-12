@@ -2,6 +2,12 @@ import /init.tee.rc
 
 on early-init
     setprop ro.twrp.keep_vendor_mounted 1
+    rm /system/etc/vintf/manifest/android.hardware.boot-service.mtk.xml
+    rm /system/etc/vintf/manifest/android.hardware.gatekeeper-service.trustonic.xml
+    rm /system/etc/vintf/manifest/android.hardware.health-service.example.xml
+    rm /system/etc/vintf/manifest/android.hardware.security.keymint-service.trustonic_rkpv1.xml
+    rm /system/etc/vintf/manifest/android.hardware.security.secureclock-service.trustonic.xml
+    rm /system/etc/vintf/manifest/android.hardware.security.sharedsecret-service.trustonic.xml
 
 on init
     restorecon /kmsg

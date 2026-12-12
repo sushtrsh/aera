@@ -1,0 +1,23 @@
+diff --git a/core/Makefile b/core/Makefile
+--- a/core/Makefile
++++ b/core/Makefile
+@@ -1636,5 +1636,10 @@
+ INSTALLED_FILES_OUTSIDE_IMAGES := $(filter-out $(TARGET_VENDOR_RAMDISK_OUT)/%, $(INSTALLED_FILES_OUTSIDE_IMAGES))
+ ifeq ($(BUILDING_VENDOR_BOOT_IMAGE),true)
+ 
++ifeq ($(BOARD_VENDOR_RAMDISK_BOOTSTRAP),true)
++$(INTERNAL_VENDOR_RAMDISK_TARGET): PRIVATE_BOOTSTRAP_DIRS := debug_ramdisk dev metadata mnt proc second_stage_resources sys system/bin
++$(INTERNAL_VENDOR_RAMDISK_TARGET): $(TARGET_RAMDISK_OUT)/init
++endif
++
+ INTERNAL_VENDOR_RAMDISK_FILES := $(filter $(TARGET_VENDOR_RAMDISK_OUT)/%, \
+     $(ALL_DEFAULT_INSTALLED_MODULES))
+@@ -1655,2 +1660,8 @@
+ $(INTERNAL_VENDOR_RAMDISK_TARGET): $(MKBOOTFS) $(INTERNAL_VENDOR_RAMDISK_FILES) | $(COMPRESSION_COMMAND_DEPS)
++ifeq ($(BOARD_VENDOR_RAMDISK_BOOTSTRAP),true)
++	$(hide) mkdir -p $(addprefix $(TARGET_VENDOR_RAMDISK_OUT)/,$(PRIVATE_BOOTSTRAP_DIRS))
++	$(hide) cp -fp $(TARGET_RAMDISK_OUT)/init $(TARGET_VENDOR_RAMDISK_OUT)/system/bin/init
++	$(hide) chmod 0755 $(TARGET_VENDOR_RAMDISK_OUT)/system/bin/init
++	$(hide) ln -sfn /system/bin/init $(TARGET_VENDOR_RAMDISK_OUT)/init
++endif
+ 	$(MKBOOTFS) -d $(TARGET_OUT) $(TARGET_VENDOR_RAMDISK_OUT) $(PRIVATE_ADDITIONAL_DIR) | $(COMPRESSION_COMMAND) > $@

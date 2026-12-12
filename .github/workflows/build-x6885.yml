@@ -131,6 +131,21 @@ jobs:
           echo "==> commit build/make:"
           git -C build/make log -1 --oneline
 
+      - name: Apply vendor ramdisk bootstrap support
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$AERA_WORKSPACE/build/make"
+          PATCH="$GITHUB_WORKSPACE/patches/11-build-make-vendor-ramdisk-bootstrap.patch"
+          if git apply --reverse --check -p1 "$PATCH" 2>/dev/null; then
+            echo "Vendor ramdisk bootstrap support already present"
+          else
+            git apply --check -p1 "$PATCH"
+            git apply -p1 "$PATCH"
+          fi
+          git diff --check
+          git diff --stat
+
       - name: Pin build/make ZSTD support
         shell: bash
         run: |

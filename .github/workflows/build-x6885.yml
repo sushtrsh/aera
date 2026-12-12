@@ -263,10 +263,9 @@ jobs:
           source "./$DEVICE_PATH/vendorsetup.sh"
           lunch "$PRODUCT_NAME-bp2a-eng" || lunch "$PRODUCT_NAME"
           set -u
-          m zstd -j"$(nproc --all)"
           export GOGC=50
           export GOMEMLIMIT=11GiB
-          mka adbd "${BUILD_TARGET}image" -j"$(nproc --all)"
+          mka zstd adbd "${BUILD_TARGET}image" -j"$(nproc --all)"
 
       - name: Show ccache statistics
         if: always()

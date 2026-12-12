@@ -43,6 +43,15 @@ on:
         options:
           - 'false'
           - 'true'
+      UPLOAD_TARGET:
+        description: 'Upload build output to'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - 'release'
+          - 'artifact'
+          - 'both'
 
 jobs:
   build:
@@ -215,6 +224,27 @@ jobs:
           git apply -p1 "$PATCH"
           git diff --stat
 
+      - name: Resource heartbeat to Telegram
+        shell: bash
+        env:
+          TOKEN: '${{ secrets.TELEGRAM_TOKEN }}'
+          CHAT_ID: '${{ secrets.TELEGRAM_CHAT_ID }}'
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
+          nohup bash -c '
+            while true; do
+              TEXT=$(printf "Resource heartbeat\nTime: %s\n\n%s\n\n%s\n\n%s" \
+                "$(date +%T)" \
+                "$(free -m | awk '\''$1 == "Mem:" || $1 == "Swap:"'\'' )" \
+                "$(df -h /)" \
+                "$(ps -eo pid,rss,comm --sort=-rss | head -4)")
+              curl -fsS -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+                --data-urlencode "chat_id=${CHAT_ID}" \
+                --data-urlencode "text=${TEXT}" || true
+              sleep 90
+            done
+          ' >/tmp/resource-heartbeat-to-telegram.log 2>&1 </dev/null &
+
       - name: Build recovery
         id: build
         shell: bash
@@ -289,7 +319,7 @@ jobs:
           ls -lah
 
       - name: Upload build artifacts
-        if: always()
+        if: ${{ !cancelled() && (inputs.UPLOAD_TARGET == 'artifact' || inputs.UPLOAD_TARGET == 'both') }}
         uses: actions/upload-artifact@v4
         with:
           name: 'AERA-16.0-X6885-${{ github.run_id }}'
@@ -298,7 +328,7 @@ jobs:
 
       - name: Upload to release
         id: release
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (inputs.UPLOAD_TARGET == 'release' || inputs.UPLOAD_TARGET == 'both') }}
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
@@ -324,12 +354,14 @@ jobs:
           BUILD_STATUS: '${{ steps.build.outcome }}'
           RELEASE_STATUS: '${{ steps.release.outcome }}'
           RELEASE_URL: '${{ steps.release.outputs.url }}'
+          UPLOAD_TARGET: '${{ inputs.UPLOAD_TARGET }}'
           DEVICE: '${{ inputs.DEVICE_NAME }}'
           MANIFEST: '${{ inputs.MANIFEST_BRANCH }}'
           TARGET: '${{ inputs.BUILD_TARGET }}'
         run: |
           if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
-          if [ "$BUILD_STATUS" = success ] && [ "$RELEASE_STATUS" = success ]; then
+          if [ -z "$RELEASE_URL" ]; then RELEASE_URL="tidak diupload (UPLOAD_TARGET=$UPLOAD_TARGET)"; fi
+          if [ "$BUILD_STATUS" = success ] && [ "$RELEASE_STATUS" != failure ]; then
             TEXT=$(printf 'AERA Build X6885 selesai\nDevice: %s\nManifest: %s\nTarget: %s\nRelease: %s' \
               "$DEVICE" "$MANIFEST" "$TARGET" "$RELEASE_URL")
           else

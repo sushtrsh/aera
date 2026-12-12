@@ -131,6 +131,15 @@ jobs:
           echo "==> commit build/make:"
           git -C build/make log -1 --oneline
 
+      - name: Pin build/make ZSTD support
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$AERA_WORKSPACE/build/make"
+          git fetch https://github.com/sushtrsh/android_build_make.git HEAD
+          git checkout --detach FETCH_HEAD
+          git log -1 --oneline
+
       - name: Apply vendor ramdisk bootstrap support
         shell: bash
         run: |
@@ -145,15 +154,6 @@ jobs:
           fi
           git diff --check
           git diff --stat
-
-      - name: Pin build/make ZSTD support
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$AERA_WORKSPACE/build/make"
-          git fetch https://github.com/sushtrsh/android_build_make.git HEAD
-          git checkout --detach FETCH_HEAD
-          git log -1 --oneline
 
       - name: Use latest recovery fork head
         shell: bash

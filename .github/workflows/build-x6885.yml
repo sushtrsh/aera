@@ -259,7 +259,7 @@ jobs:
           set -u
           export GOGC=50
           export GOMEMLIMIT=11GiB
-          mka zstd adbd "${BUILD_TARGET}image" -j"$(nproc --all)"
+          mka zstd adbd "${BUILD_TARGET}image" -j2
 
       - name: Show ccache statistics
         if: always()

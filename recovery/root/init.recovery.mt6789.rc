@@ -103,6 +103,10 @@ service prep_format /system/bin/sh /system/etc/prep_format.sh
     oneshot
     disabled
 
+on property:sys.aera.wlan.up=1
+    start wpa_supplicant
+    setprop sys.aera.wlan.up 0
+
 on property:servicemanager.ready=true
     setprop sys.boot_completed 1
 

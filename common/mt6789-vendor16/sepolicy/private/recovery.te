@@ -13,6 +13,7 @@ type mtk_recovery_ufs_bsg_device, dev_type;
 type mtk_recovery_gatekeeper_state_file, file_type;
 # BARU: tipe properti untuk ctl.stop gatekeeper/keymint
 system_internal_prop(mtk_recovery_ctl_stop_prop)
+system_internal_prop(mtk_recovery_wlan_up_prop)
 
 # MT6789 Android 16 custom recovery. Android's normal-boot policy is unchanged.
 # Rules are evaluated only for the source-built recovery policy.
@@ -275,6 +276,7 @@ recovery_only(`
   allow ueventd self:global_capability_class_set sys_nice;
   # BARU: izinkan ctl.stop hanya untuk dua service (gatekeeper, keymint) sebelum Format Data
   set_prop(recovery, mtk_recovery_ctl_stop_prop)
+  set_prop(recovery, mtk_recovery_wlan_up_prop)
 
   # NV partitions (nvcfg, nvdata, protect_f, protect_s, persist): their root inodes
   # carry vendor labels that are not in the recovery policy, so they show up as

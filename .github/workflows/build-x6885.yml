@@ -239,27 +239,6 @@ jobs:
           git apply -p1 "$PATCH"
           git diff --stat
 
-      - name: Resource heartbeat to Telegram
-        shell: bash
-        env:
-          TOKEN: '${{ secrets.TELEGRAM_TOKEN }}'
-          CHAT_ID: '${{ secrets.TELEGRAM_CHAT_ID }}'
-        run: |
-          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
-          nohup bash -c '
-            while true; do
-              TEXT=$(printf "Resource heartbeat\nTime: %s\n\n%s\n\n%s\n\n%s" \
-                "$(date +%T)" \
-                "$(free -m | awk '\''$1 == "Mem:" || $1 == "Swap:"'\'' )" \
-                "$(df -h /)" \
-                "$(ps -eo pid,rss,comm --sort=-rss | head -4)")
-              curl -fsS -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
-                --data-urlencode "chat_id=${CHAT_ID}" \
-                --data-urlencode "text=${TEXT}" || true
-              sleep 90
-            done
-          ' >/tmp/resource-heartbeat-to-telegram.log 2>&1 </dev/null &
-
       - name: Build recovery
         id: build
         shell: bash

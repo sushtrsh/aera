@@ -23,7 +23,7 @@ AERA_INCLUDE_FASTBOOTD := true
 
 # Wireless
 AERA_ENABLE_WLAN := 1
-AERA_LOAD_VENDOR_MODULES := snd-soc-mt6789-afe.ko snd-soc-mt6366.ko
+AERA_LOAD_VENDOR_MODULES := '"snd-soc-mt6789-afe.ko snd-soc-mt6366.ko"'
 
 # Display
 AERA_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"

@@ -330,8 +330,8 @@ jobs:
           name: 'AERA-16.0-Unofficial-X6885-${{ github.run_id }}'
           tag_name: '${{ github.run_id }}'
           body: |
+            Tested on 16.3.0155SP15
             Manifest: ${{ inputs.MANIFEST_BRANCH }}
-            GPU patch: ${{ inputs.APPLY_GPU_PATCH }}
             Device: ${{ inputs.DEVICE_NAME }}
             Target: ${{ inputs.BUILD_TARGET }}
             Build status: ${{ steps.build.outcome }}
@@ -355,10 +355,10 @@ jobs:
           if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
           if [ -z "$RELEASE_URL" ]; then RELEASE_URL="tidak diupload (UPLOAD_TARGET=$UPLOAD_TARGET)"; fi
           if [ "$BUILD_STATUS" = success ] && [ "$RELEASE_STATUS" != failure ]; then
-            TEXT=$(printf 'AERA Build X6885 selesai\nDevice: %s\nManifest: %s\nTarget: %s\nRelease: %s' \
+            TEXT=$(printf '✅ Build AERA selesai\nDevice: %s\nManifest: %s\nTarget: %s\nRelease: %s' \
               "$DEVICE" "$MANIFEST" "$TARGET" "$RELEASE_URL")
           else
-            TEXT=$(printf 'AERA Build X6885 gagal\nDevice: %s\nLog: %s' "$DEVICE" "$RUN_URL")
+            TEXT=$(printf '❌ Build AERA gagal\nDevice: %s\nLog: %s' "$DEVICE" "$RUN_URL")
           fi
           curl -fsS -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CHAT_ID}" \

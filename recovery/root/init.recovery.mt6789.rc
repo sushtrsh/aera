@@ -20,6 +20,10 @@ on init
     write /proc/sys/net/ipv4/ping_group_range "0 2147483647"
     mkdir /dev/mapper 0755 root root
     symlink /dev/device-mapper /dev/mapper/control
+    mkdir /dev/cg2_bpf 0755 root root
+    mount none /sys/fs/cgroup /dev/cg2_bpf bind
+    mkdir /dev/memcg 0755 root system
+    mount cgroup none /dev/memcg memory
     insmod /lib/modules/touch/adaptive-ts.ko
     insmod /lib/modules/touch/focaltech_ft3683g.ko
     insmod /lib/modules/touch/chipsemi_chsc5xxx_old.ko
@@ -105,7 +109,11 @@ service prep_format /system/bin/sh /system/etc/prep_format.sh
 
 on property:sys.aera.wlan.up=1
     start wpa_supplicant
+    start time_sync_online
     setprop sys.aera.wlan.up 0
+
+on boot
+    start time_sync_init
 
 on property:servicemanager.ready=true
     setprop sys.boot_completed 1
@@ -192,4 +200,19 @@ service wlan_assistant /vendor/bin/wlan_assistant
     user root
     group root
     seclabel u:r:recovery:s0
+    disabled
+
+# Sync recovery clock
+service time_sync_init /system/bin/sh /system/etc/time_sync.sh
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    oneshot
+    disabled
+
+service time_sync_online /system/bin/sh /system/etc/time_sync.sh online
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    oneshot
     disabled
